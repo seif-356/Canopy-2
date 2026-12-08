@@ -88,6 +88,11 @@ final class NightModeController {
             sleepAssertion = 0
         }
         NSCursor.setHiddenUntilMouseMoves(false)
+        if let host = window.contentView as? FirstClickHostingView<NightModeView> {
+            var view = host.rootView
+            view.isShowing = false
+            host.rootView = view
+        }
         NSAnimationContext.beginGrouping()
         NSAnimationContext.current.duration = 0.35
         window.animator().alphaValue = 0

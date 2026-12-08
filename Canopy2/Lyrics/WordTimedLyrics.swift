@@ -89,10 +89,13 @@ actor AMLLIndex {
         guard let index = await load() else { return nil }
         let artistKey = Self.normalize(artist)
         guard !artistKey.isEmpty, let candidates = index[Self.normalize(title, isTitle: true)] else { return nil }
+        // Whole names only: "Calvin Harris, The Weeknd" matches "The Weeknd", but
+        // "Rihanna" doesn't match "Ann".
+        let trackArtists = Set(Self.artistNames(artist))
         let matches = candidates.filter { entry in
             entry.artists.contains { name in
                 let key = Self.normalize(name)
-                return !key.isEmpty && (artistKey.contains(key) || key.contains(artistKey))
+                return !key.isEmpty && (key == artistKey || trackArtists.contains(key))
             }
         }
         // The index lists submissions oldest first; the newest is the best reviewed.
@@ -163,6 +166,16 @@ actor AMLLIndex {
         name.hasSuffix(".ttml") && !name.isEmpty
             && name.unicodeScalars.allSatisfy { CharacterSet.alphanumerics.contains($0) || "-_.".unicodeScalars.contains($0) }
             && !name.hasPrefix(".")
+    }
+
+    /// The artists in a credit like "A, B & C feat. D", normalized.
+    static func artistNames(_ credit: String) -> [String] {
+        credit.lowercased()
+            .replacingOccurrences(of: #"\s+(feat\.?|ft\.?|featuring|with|x|and)\s+|\s*[,&;/+]\s*"#,
+                                  with: "|", options: .regularExpression)
+            .split(separator: "|")
+            .map { normalize(String($0)) }
+            .filter { !$0.isEmpty }
     }
 
     /// Lowercased letters and digits only. Titles also lose "(feat. …)", "[Live]"

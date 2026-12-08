@@ -31,11 +31,11 @@ struct NotchGeometry: Equatable {
            let left = screen.auxiliaryTopLeftArea,
            let right = screen.auxiliaryTopRightArea {
             hasHardwareNotch = true
-            notchSize = CGSize(
-                width: right.minX - left.maxX,
-                height: screen.safeAreaInsets.top
-            )
-            centerX = (left.maxX + right.minX) / 2
+            let width = screen.frame.width - left.width - right.width
+            notchSize = CGSize(width: width, height: screen.safeAreaInsets.top)
+            // From widths, so it holds whether the side areas are given in screen-local
+            // or global coordinates (the built-in display isn't always at the origin).
+            centerX = screen.frame.minX + left.width + width / 2
         } else {
             hasHardwareNotch = false
             let menuBarHeight = screen.frame.maxY - screen.visibleFrame.maxY

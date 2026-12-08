@@ -112,6 +112,11 @@ final class DesktopSkinController {
 
     func update(enabled: Bool) {
         guard enabled else {
+            if let host = window?.contentView as? FirstClickHostingView<DesktopSkinView> {
+                var view = host.rootView
+                view.isShowing = false
+                host.rootView = view
+            }
             window?.orderOut(nil)
             window = nil
             if let observer { NotificationCenter.default.removeObserver(observer) }

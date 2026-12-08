@@ -11,6 +11,8 @@ struct DesktopSkinView: View {
     let levels: AudioLevels
     /// Menu bar and Dock space to keep clear of.
     var insets = EdgeInsets()
+    /// False just before the window goes away, so onDisappear runs everywhere.
+    var isShowing = true
     @AppStorage(Prefs.desktopLyricsStyle) private var lyricsStyle = LyricsStyle.constellation.rawValue
 
     private var style: LyricsStyle { LyricsStyle(rawValue: lyricsStyle) ?? .constellation }
@@ -18,6 +20,14 @@ struct DesktopSkinView: View {
     private var hasSyncedLyrics: Bool { lyricsOn && lyrics.status == .synced }
 
     var body: some View {
+        if isShowing {
+            skin
+        } else {
+            Color.black.ignoresSafeArea()
+        }
+    }
+
+    private var skin: some View {
         GeometryReader { proxy in
             ZStack {
                 DesktopBackground(player: player)

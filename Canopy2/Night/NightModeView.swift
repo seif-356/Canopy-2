@@ -8,6 +8,9 @@ struct NightModeView: View {
     /// Height of the menu bar / notch area at the top of the screen.
     let topInset: CGFloat
     let onClose: () -> Void
+    /// Set to false just before the window goes away, so every view's onDisappear
+    /// runs (releasing the audio tap, cancelling timers).
+    var isShowing = true
 
     @AppStorage(Prefs.nightLyricsStyle) private var style = LyricsStyle.words.rawValue
     @AppStorage(Prefs.nightEdgeLight) private var edgeLight = EdgeLightMode.artwork.rawValue
@@ -21,6 +24,14 @@ struct NightModeView: View {
     private var hasSyncedLyrics: Bool { lyrics.status == .synced && player.track != nil }
 
     var body: some View {
+        if isShowing {
+            content
+        } else {
+            Color.black.ignoresSafeArea()
+        }
+    }
+
+    private var content: some View {
         GeometryReader { proxy in
             ZStack {
                 DesktopBackground(player: player)
@@ -29,7 +40,7 @@ struct NightModeView: View {
                 VStack(spacing: 0) {
                     NightClock(size: min(116, proxy.size.height * 0.115))
                         .padding(.top, max(topInset, 30) + 8)
-                    content(in: proxy.size)
+                    lyricsContent(in: proxy.size)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .padding(.horizontal, 70)
                         .padding(.bottom, 80)
@@ -69,7 +80,7 @@ struct NightModeView: View {
     }
 
     @ViewBuilder
-    private func content(in size: CGSize) -> some View {
+    private func lyricsContent(in size: CGSize) -> some View {
         switch lyricsStyle {
         case .words where hasSyncedLyrics:
             WordByWordLyrics(player: player, lyrics: lyrics, size: min(124, size.height * 0.13))
