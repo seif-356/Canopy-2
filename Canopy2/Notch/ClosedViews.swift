@@ -8,20 +8,20 @@ struct ClosedActivityView: View {
     let showsLyrics: Bool
 
     /// Width of each wing (must match `NotchModel.closedSize` for `.activity`).
-    private var wing: CGFloat { notchHeight * 0.9 }
+    private var wing: CGFloat { notchHeight * 1.15 }
+    private var artworkSide: CGFloat { max(min(notchHeight - 12, wing - 10), 12) }
+    /// Same gap from the outer edge for the artwork and the bars, so both sides match.
+    private var edgeGap: CGFloat { max((wing - artworkSide) / 2, 4) }
 
     var body: some View {
         VStack(spacing: 0) {
-            // Each item centred in its own wing beside the camera, so both sides match.
             HStack(spacing: 0) {
-                ArtworkView(image: player.artwork, size: max(min(notchHeight - 12, wing - 8), 12), cornerRadius: 5)
-                    .frame(width: wing)
+                ArtworkView(image: player.artwork, size: artworkSide, cornerRadius: 5)
                 Spacer(minLength: 0)
                 EqualizerBars(isPlaying: player.track?.isPlaying ?? false, color: player.palette.primaryColor)
                     .frame(width: max(notchHeight * 0.45, 10), height: max(notchHeight * 0.36, 8))
-                    .frame(width: wing)
             }
-            .padding(.horizontal, NotchMetrics.closedTopRadius)
+            .padding(.horizontal, NotchMetrics.closedTopRadius + edgeGap)
             .frame(height: notchHeight)
 
             if showsLyrics, let track = player.track {

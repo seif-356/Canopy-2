@@ -168,7 +168,7 @@ final class NotchModel: ObservableObject {
         case .idle:
             return CGSize(width: base, height: height)
         case .activity(let withLyrics):
-            let width = base + (height * 0.9) * 2
+            let width = base + (height * 1.15) * 2
             return withLyrics
                 ? CGSize(width: max(width, 420), height: height + 26)
                 : CGSize(width: width, height: height)
