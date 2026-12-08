@@ -117,11 +117,17 @@ struct OpenNotchView: View {
             } label: {
                 Image(systemName: "gearshape.fill")
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Color.white.opacity(0.3))
+                    .foregroundStyle(Color.white.opacity(0.35))
+                    .frame(width: 18, height: 18)
+                    .contentShape(Rectangle())
             }
-            .menuStyle(.borderlessButton)
+            // A plain button style keeps the label as drawn (the borderless menu style
+            // draws its own large, bright icon on newer macOS).
+            .menuStyle(.button)
+            .buttonStyle(.plain)
             .menuIndicator(.hidden)
             .fixedSize()
+            .padding(.trailing, 4)
             .help("Settings")
         }
     }
