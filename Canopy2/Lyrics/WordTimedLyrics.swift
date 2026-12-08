@@ -171,7 +171,7 @@ actor AMLLIndex {
     /// The artists in a credit like "A, B & C feat. D", normalized.
     static func artistNames(_ credit: String) -> [String] {
         credit.lowercased()
-            .replacingOccurrences(of: #"\s+(feat\.?|ft\.?|featuring|with|x|and)\s+|\s*[,&;/+]\s*"#,
+            .replacingOccurrences(of: #"\s+(feat\.?|ft\.?|featuring|with|x)\s+|\s*[,&;/+]\s*"#,
                                   with: "|", options: .regularExpression)
             .split(separator: "|")
             .map { normalize(String($0)) }
