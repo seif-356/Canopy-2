@@ -139,7 +139,7 @@ struct ConstellationCanvas: View {
         let shape = ConstellationShape(count: words.count, seed: lines[index].id &* 7919 &+ words.count, in: band)
         // How far each word has appeared (0…1); finished lines show fully.
         let appear: [Double] = words.map { word in
-            isCurrent ? min(max((time - word.start) / 0.3, 0), 1) : 1
+            isCurrent ? min(max((time - word.start) / 0.1, 0), 1) : 1
         }
         let sung = isCurrent ? (words.lastIndex { $0.start <= time } ?? -1) : -1
 
