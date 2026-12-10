@@ -111,6 +111,7 @@ final class ClaudeBridge: ObservableObject {
     private func stop() {
         for id in connections.keys { finish(id, answer: nil) }
         if listenFD >= 0 {
+            shutdown(listenFD, SHUT_RDWR) // wakes the accept thread
             close(listenFD)
             listenFD = -1
             unlink(Self.socketPath)

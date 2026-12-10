@@ -276,9 +276,8 @@ final class NotchController {
     }
 
     private func claudeQueueEmpty() {
-        guard model.tab == .claude else { return }
         holdOpenUntil = nil
-        model.tab = .nowPlaying
+        if model.tab == .claude { model.tab = .nowPlaying }
         if let geometry = model.geometry, !keepOpenZone(geometry).contains(NSEvent.mouseLocation) {
             close()
         }

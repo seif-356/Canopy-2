@@ -4,6 +4,9 @@ import SwiftUI
 /// and Deny / Always allow / Allow.
 struct ClaudePermissionView: View {
     @ObservedObject var bridge: ClaudeBridge
+    /// The buttons ignore clicks for a moment after a card appears, so a click
+    /// meant for whatever was under the notch can't approve anything.
+    @State private var armed = false
 
     var body: some View {
         if let request = bridge.pending.first {
@@ -52,10 +55,18 @@ struct ClaudePermissionView: View {
                         bridge.answer(request, .allow)
                     }
                 }
+                .disabled(!armed)
+                .opacity(armed ? 1 : 0.45)
+                .animation(.easeOut(duration: 0.2), value: armed)
             }
             .padding(.top, 2)
             .id(request.id)
             .transition(.opacity)
+            .task(id: request.id) {
+                armed = false
+                try? await Task.sleep(for: .milliseconds(700))
+                if !Task.isCancelled { armed = true }
+            }
         } else {
             Text("No requests from Claude")
                 .font(.system(size: 12))
