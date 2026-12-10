@@ -115,9 +115,28 @@ private struct MediaSettings: View {
 private struct NotificationSettings: View {
     @ObservedObject var notifications: NotificationMirror
     @AppStorage(Prefs.notificationMirroring) private var mirroring = false
+    @AppStorage(Prefs.claudeRequests) private var claudeRequests = true
+    @AppStorage(Prefs.claudeFinished) private var claudeFinished = true
 
     var body: some View {
         Form {
+            Section {
+                Toggle("Show Claude's permission requests in the notch", isOn: $claudeRequests)
+                Toggle("Tell me when Claude is done", isOn: $claudeFinished)
+                    .disabled(!claudeRequests)
+            } header: {
+                Text("Claude")
+            } footer: {
+                Text("""
+                    When Claude Code asks for permission, the notch opens with Allow, Always allow \
+                    and Deny. Nothing is allowed without a click; if you don't answer, Claude asks \
+                    in its own window as usual. Claude's notifications show as banners. This uses \
+                    the Claude Code hook that Coucou installed; if Coucou itself is running, it \
+                    shows them instead.
+                    """)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             Section {
                 Toggle("Show other apps' notifications in the notch", isOn: $mirroring)
                 LabeledContent("Status", value: statusText)

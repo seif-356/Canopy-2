@@ -6,6 +6,7 @@ enum NotchTab: Hashable {
     case lyrics
     case shelf
     case weather
+    case claude
 }
 
 struct HUDState: Equatable {
@@ -96,6 +97,7 @@ final class NotchModel: ObservableObject {
     let lyrics: LyricsService
     let shelf: ShelfStore
     let weather: WeatherService
+    let claude: ClaudeBridge
 
     var onBannerTap: ((Banner) -> Void)?
 
@@ -103,11 +105,12 @@ final class NotchModel: ObservableObject {
     private var hasSyncedLyrics = false
     private var cancellables: Set<AnyCancellable> = []
 
-    init(nowPlaying: NowPlayingService, lyrics: LyricsService, shelf: ShelfStore, weather: WeatherService) {
+    init(nowPlaying: NowPlayingService, lyrics: LyricsService, shelf: ShelfStore, weather: WeatherService, claude: ClaudeBridge) {
         self.nowPlaying = nowPlaying
         self.lyrics = lyrics
         self.shelf = shelf
         self.weather = weather
+        self.claude = claude
 
         nowPlaying.$track
             .map { $0?.isPlaying ?? false }
@@ -158,6 +161,7 @@ final class NotchModel: ObservableObject {
         case .lyrics: return CGSize(width: 380, height: notchHeight + 196)
         case .shelf: return CGSize(width: 380, height: notchHeight + 132)
         case .weather: return CGSize(width: 380, height: notchHeight + 166)
+        case .claude: return CGSize(width: 400, height: notchHeight + 150)
         }
     }
 

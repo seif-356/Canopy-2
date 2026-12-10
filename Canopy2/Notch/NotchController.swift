@@ -18,6 +18,7 @@ final class NotchController {
     let headphones = AirPodsMonitor()
     let weather = WeatherService()
     let history = PlayHistory()
+    let claude = ClaudeBridge()
     let levels = AudioLevels()
 
     private let volumeObserver = VolumeObserver()
@@ -59,13 +60,16 @@ final class NotchController {
         lockScreen = LockScreenController(
             player: nowPlaying, lyrics: lyrics, battery: battery, headphones: headphones, weather: weather
         )
-        model = NotchModel(nowPlaying: nowPlaying, lyrics: lyrics, shelf: shelf, weather: weather)
+        model = NotchModel(nowPlaying: nowPlaying, lyrics: lyrics, shelf: shelf, weather: weather, claude: claude)
         desktopSkin = DesktopSkinController(player: nowPlaying, lyrics: lyrics, history: history, levels: levels)
         levels.isPlaying = { [weak nowPlaying] in nowPlaying?.track?.isPlaying ?? false }
         NightModeController.shared.configure(player: nowPlaying, lyrics: lyrics, levels: levels)
     }
 
     func start() {
+        claude.onRequest = { [weak self] in self?.showClaudeRequest() }
+        claude.onQueueEmpty = { [weak self] in self?.claudeQueueEmpty() }
+        claude.onEvent = { [weak self] event in self?.showClaudeEvent(event) }
         dragChangeCountAtMouseDown = NSPasteboard(name: .drag).changeCount
         layout()
         installEventMonitors()
@@ -163,6 +167,7 @@ final class NotchController {
         }
         if changed(Prefs.lockScreenWidget) { lockScreen.isEnabled = Prefs.bool(Prefs.lockScreenWidget) }
         if changed(Prefs.desktopSkin) { desktopSkin.update(enabled: Prefs.bool(Prefs.desktopSkin)) }
+        if changed(Prefs.claudeRequests) { claude.update(enabled: Prefs.bool(Prefs.claudeRequests)) }
         if changed(Prefs.airDropShelf) { airDropWatcher.setEnabled(Prefs.bool(Prefs.airDropShelf)) }
         if changed(Prefs.weatherEnabled) || changed(Prefs.weatherUnit) || changed(Prefs.weatherCity) {
             // Wait for typing in the city field to settle before looking it up.
@@ -257,6 +262,40 @@ final class NotchController {
             try? await Task.sleep(for: .seconds(4.5))
             guard !Task.isCancelled else { return }
             self?.hideBanner()
+        }
+    }
+
+    // MARK: - Claude
+
+    /// Opens the notch on the request card and keeps it open until it's answered.
+    private func showClaudeRequest() {
+        hideBanner()
+        holdOpenUntil = .distantFuture
+        model.tab = .claude
+        open(tab: .claude)
+    }
+
+    private func claudeQueueEmpty() {
+        guard model.tab == .claude else { return }
+        holdOpenUntil = nil
+        model.tab = .nowPlaying
+        if let geometry = model.geometry, !keepOpenZone(geometry).contains(NSEvent.mouseLocation) {
+            close()
+        }
+    }
+
+    private func showClaudeEvent(_ event: ClaudeEvent) {
+        let claudeApp = "com.anthropic.claudefordesktop"
+        switch event {
+        case .notification(let message, let project):
+            showBanner(Banner(kind: .notification(bundleIdentifier: claudeApp), icon: ClaudeBridge.claudeIcon,
+                              symbol: ClaudeBridge.claudeIcon == nil ? "sparkle" : nil,
+                              title: project.isEmpty ? "Claude" : "Claude · \(project)", subtitle: message))
+        case .finished(let project):
+            guard Prefs.bool(Prefs.claudeFinished) else { return }
+            showBanner(Banner(kind: .notification(bundleIdentifier: claudeApp), icon: ClaudeBridge.claudeIcon,
+                              symbol: ClaudeBridge.claudeIcon == nil ? "checkmark.circle.fill" : nil,
+                              title: "Claude is done", subtitle: project.isEmpty ? "Your turn" : "\(project) · your turn"))
         }
     }
 

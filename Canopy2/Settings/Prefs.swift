@@ -39,6 +39,10 @@ enum Prefs {
     static let lockScreenLyricsStyle = "lockScreenLyricsStyle"   // LyricsStyle raw value
     static let desktopLyricsStyle = "desktopLyricsStyle"         // LyricsStyle raw value
 
+    // Claude
+    static let claudeRequests = "claudeRequests"
+    static let claudeFinished = "claudeFinished"
+
     // Night Mode
     static let nightLyricsStyle = "nightLyricsStyle"     // LyricsStyle raw value
     static let nightEdgeLight = "nightEdgeLight"         // EdgeLightMode raw value
@@ -80,6 +84,8 @@ enum Prefs {
             nightLyricsStyle: LyricsStyle.words.rawValue,
             nightEdgeLight: EdgeLightMode.artwork.rawValue,
             reactToMusic: true,
+            claudeRequests: true,
+            claudeFinished: true,
             airDropShelf: true,
             musicTarget: MusicTarget.automatic.rawValue,
         ])
@@ -102,6 +108,7 @@ enum Prefs {
             showOnNotchless, mediaSource, showMusicActivity, trackBanner, lyricsEnabled, closedLyrics,
             notificationMirroring, volumeHUD, replaceSystemHUD, widgetEnabled, widgetPreset, lockScreenWidget,
             batteryAlerts, headphoneBanner, weatherEnabled, weatherUnit, weatherCity, desktopSkin, airDropShelf,
+            claudeRequests,
         ]
         var result: [String: String] = [:]
         for key in keys {

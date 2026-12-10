@@ -86,6 +86,8 @@ struct OpenNotchView: View {
                     ShelfView(shelf: model.shelf, isTargeted: $model.isDropTargeted)
                 case .weather:
                     WeatherPanel(weather: model.weather)
+                case .claude:
+                    ClaudePermissionView(bridge: model.claude)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
