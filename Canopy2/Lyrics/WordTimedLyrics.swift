@@ -85,6 +85,9 @@ actor AMLLIndex {
     private var entries: [String: [Entry]]?
     private var lastAttempt: Date?
 
+    /// False until the index has loaded (e.g. offline at launch).
+    var isReady: Bool { entries != nil }
+
     func file(title: String, artist: String) async -> String? {
         guard let index = await load() else { return nil }
         let artistKey = Self.normalize(artist)

@@ -84,6 +84,8 @@ struct OpenNotchView: View {
                     LyricsView(player: model.nowPlaying, lyrics: model.lyrics)
                 case .shelf:
                     ShelfView(shelf: model.shelf, isTargeted: $model.isDropTargeted)
+                case .weather:
+                    WeatherPanel(weather: model.weather)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -109,7 +111,17 @@ struct OpenNotchView: View {
             if model.tab == .shelf {
                 ShelfClearButton(shelf: model.shelf)
             }
-            WeatherBadge(weather: model.weather)
+            Button { model.tab = .weather } label: {
+                WeatherBadge(weather: model.weather)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 2)
+                    .background(
+                        Capsule().fill(Color.white.opacity(model.tab == .weather ? 0.14 : 0))
+                    )
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Weather")
             Menu {
                 Button("Settings…") { SettingsWindowController.shared.show() }
                 Divider()

@@ -58,8 +58,11 @@ final class LyricsService: ObservableObject {
             async let lineTimed = LRCLib.fetch(title: title, artist: artist, album: album, duration: duration)
             async let wordTimed = AMLLLyrics.fetch(title: title, artist: artist, duration: duration)
             let result = LyricsSources.pick(lineTimed: await lineTimed, wordTimed: await wordTimed, title: title)
+            let wordIndexReady = await AMLLIndex.shared.isReady
             guard !Task.isCancelled, currentKey == key else { return }
-            if case .failed = result {} else { cache[key] = result }
+            // Without the word-timing index (network trouble), don't keep the answer:
+            // the next time the song comes up it can get its word timings.
+            if case .failed = result {} else if wordIndexReady { cache[key] = result }
             show(result)
         }
     }

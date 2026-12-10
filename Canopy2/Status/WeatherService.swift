@@ -1,6 +1,17 @@
 import AppKit
 import CoreLocation
 
+struct WeatherHour: Equatable, Identifiable {
+    let time: Date
+    let temperature: Double
+    let code: Int
+    let isDay: Bool
+
+    var id: Date { time }
+    var rounded: String { "\(Int(temperature.rounded()))°" }
+    var symbol: String { WeatherNow.symbol(code: code, isDay: isDay) }
+}
+
 struct WeatherNow: Equatable {
     var temperature: Double
     var high: Double?
@@ -8,11 +19,17 @@ struct WeatherNow: Equatable {
     var code: Int
     var isDay: Bool
     var place: String
+    /// Relative humidity, percent.
+    var humidity: Int?
+    /// The next hours, starting with the current one.
+    var hourly: [WeatherHour] = []
 
     var rounded: String { "\(Int(temperature.rounded()))°" }
 
+    var symbol: String { Self.symbol(code: code, isDay: isDay) }
+
     /// SF Symbol for a WMO weather code (as used by Open-Meteo).
-    var symbol: String {
+    static func symbol(code: Int, isDay: Bool) -> String {
         switch code {
         case 0: return isDay ? "sun.max.fill" : "moon.stars.fill"
         case 1, 2: return isDay ? "cloud.sun.fill" : "cloud.moon.fill"
@@ -178,9 +195,11 @@ enum OpenMeteo {
         components?.queryItems = [
             URLQueryItem(name: "latitude", value: String(format: "%.3f", latitude)),
             URLQueryItem(name: "longitude", value: String(format: "%.3f", longitude)),
-            URLQueryItem(name: "current", value: "temperature_2m,weather_code,is_day"),
+            URLQueryItem(name: "current", value: "temperature_2m,weather_code,is_day,relative_humidity_2m"),
+            URLQueryItem(name: "hourly", value: "temperature_2m,weather_code,is_day"),
             URLQueryItem(name: "daily", value: "temperature_2m_max,temperature_2m_min"),
-            URLQueryItem(name: "forecast_days", value: "1"),
+            URLQueryItem(name: "forecast_days", value: "2"),
+            URLQueryItem(name: "timeformat", value: "unixtime"),
             URLQueryItem(name: "timezone", value: "auto"),
             URLQueryItem(name: "temperature_unit", value: unit.rawValue),
         ]
@@ -195,8 +214,33 @@ enum OpenMeteo {
             low: (daily?["temperature_2m_min"] as? [NSNumber])?.first?.doubleValue,
             code: (current["weather_code"] as? NSNumber)?.intValue ?? 3,
             isDay: (current["is_day"] as? NSNumber)?.intValue != 0,
-            place: place
+            place: place,
+            humidity: (current["relative_humidity_2m"] as? NSNumber)?.intValue,
+            hourly: hours(from: json["hourly"] as? [String: Any])
         )
+    }
+
+    /// The next 8 hours, from the one that's under way now.
+    private static func hours(from hourly: [String: Any]?) -> [WeatherHour] {
+        guard let hourly,
+              let times = hourly["time"] as? [NSNumber],
+              let temperatures = hourly["temperature_2m"] as? [NSNumber],
+              let codes = hourly["weather_code"] as? [NSNumber] else { return [] }
+        let days = hourly["is_day"] as? [NSNumber] ?? []
+        let start = Date().timeIntervalSince1970 - 3600
+        var result: [WeatherHour] = []
+        for index in times.indices where index < temperatures.count && index < codes.count {
+            let time = times[index].doubleValue
+            guard time > start else { continue }
+            result.append(WeatherHour(
+                time: Date(timeIntervalSince1970: time),
+                temperature: temperatures[index].doubleValue,
+                code: codes[index].intValue,
+                isDay: index < days.count ? days[index].intValue != 0 : true
+            ))
+            if result.count == 8 { break }
+        }
+        return result
     }
 
     private static func fetchJSON(_ url: URL) async -> [String: Any]? {

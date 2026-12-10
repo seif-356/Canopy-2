@@ -34,5 +34,8 @@ final class SettingsWindowController {
         }
         NSApp.activate()
         window?.makeKeyAndOrderFront(nil)
+        // Newer macOS can refuse to bring an app forward that the user didn't just
+        // click; the window still comes to the front.
+        window?.orderFrontRegardless()
     }
 }

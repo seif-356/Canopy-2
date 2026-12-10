@@ -167,6 +167,12 @@ struct LockScreenInfoRow: View {
                     Text(now.rounded)
                 }
             }
+            if let humidity = weather.current?.humidity {
+                InfoChip {
+                    Image(systemName: "humidity.fill")
+                    Text("\(humidity)%")
+                }
+            }
             if let state = battery.state {
                 InfoChip {
                     Image(systemName: state.symbol)

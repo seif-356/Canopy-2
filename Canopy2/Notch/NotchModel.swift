@@ -5,6 +5,7 @@ enum NotchTab: Hashable {
     case nowPlaying
     case lyrics
     case shelf
+    case weather
 }
 
 struct HUDState: Equatable {
@@ -156,6 +157,7 @@ final class NotchModel: ObservableObject {
         case .nowPlaying: return CGSize(width: 340, height: notchHeight + 126)
         case .lyrics: return CGSize(width: 380, height: notchHeight + 196)
         case .shelf: return CGSize(width: 380, height: notchHeight + 132)
+        case .weather: return CGSize(width: 380, height: notchHeight + 166)
         }
     }
 

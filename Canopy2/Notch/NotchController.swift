@@ -497,9 +497,9 @@ final class NotchController {
     /// launched with `-smokeScene NAME` (see ci/smoke-test.sh); never in normal use.
     func runSmokeScene(_ scene: String) {
         switch scene {
-        case "notch-open", "lyrics", "shelf":
+        case "notch-open", "lyrics", "shelf", "weather":
             holdOpenUntil = .distantFuture
-            open(tab: scene == "lyrics" ? .lyrics : scene == "shelf" ? .shelf : .nowPlaying)
+            open(tab: scene == "lyrics" ? .lyrics : scene == "shelf" ? .shelf : scene == "weather" ? .weather : .nowPlaying)
         case "hud":
             showHUD(HUDState(kind: .volume, level: 0.62))
             hudHideTask?.cancel()
