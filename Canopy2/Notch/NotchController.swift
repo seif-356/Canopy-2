@@ -47,6 +47,8 @@ final class NotchController {
     private var holdOpenUntil: Date?
     private var appliedPrefs: [String: String]?
     private var lastTrackIdentity: String?
+    /// The app that had the keyboard before the notch took it for a reply.
+    private var keyboardOwner: NSRunningApplication?
 
     init() {
         let nowPlaying = NowPlayingService()
@@ -70,8 +72,13 @@ final class NotchController {
         claude.onCard = { [weak self] in self?.showClaudeRequest() }
         claude.onQueueEmpty = { [weak self] in self?.claudeQueueEmpty() }
         model.onNeedsKeyboard = { [weak self] in
-            self?.panel?.allowsKey = true
-            self?.panel?.makeKey()
+            guard let self, let panel = self.panel else { return }
+            if !panel.isKeyWindow {
+                // Remember who had the keyboard, to hand it back after the reply.
+                self.keyboardOwner = NSWorkspace.shared.frontmostApplication
+            }
+            panel.allowsKey = true
+            panel.makeKey()
         }
         dragChangeCountAtMouseDown = NSPasteboard(name: .drag).changeCount
         layout()
@@ -279,6 +286,19 @@ final class NotchController {
     // MARK: - Claude
 
     /// Opens the notch on the request card and keeps it open until it's answered.
+    /// Gives the keyboard back to the app that had it before the reply box.
+    private func returnKeyboard() {
+        guard let panel else { return }
+        panel.allowsKey = false
+        if panel.isKeyWindow {
+            panel.resignKey()
+            if let owner = keyboardOwner, owner.processIdentifier != ProcessInfo.processInfo.processIdentifier {
+                _ = owner.activate(options: [])
+            }
+        }
+        keyboardOwner = nil
+    }
+
     private func showClaudeRequest() {
         hideBanner()
         holdOpenUntil = .distantFuture
@@ -288,7 +308,7 @@ final class NotchController {
 
     private func claudeQueueEmpty() {
         holdOpenUntil = nil
-        panel?.allowsKey = false
+        returnKeyboard()
         if model.tab == .claude { model.tab = .nowPlaying }
         if let geometry = model.geometry, !keepOpenZone(geometry).contains(NSEvent.mouseLocation) {
             close()
