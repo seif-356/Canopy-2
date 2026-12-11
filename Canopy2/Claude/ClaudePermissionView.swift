@@ -286,28 +286,67 @@ private struct ClaudeWorkingList: View {
     }
 }
 
-/// Claude's mark: its app icon, gently pulsing while it works.
+/// Claude's mark: its app icon, gently pulsing while it works. The pulse is a
+/// Core Animation loop, so it costs almost nothing (a SwiftUI repeating
+/// animation redraws the view every frame).
 struct ClaudeMark: View {
     let size: CGFloat
     let isActive: Bool
-    @State private var pulse = false
 
     var body: some View {
-        Group {
-            if let icon = ClaudeBridge.claudeIcon {
-                Image(nsImage: icon).resizable()
-            } else {
-                Image(systemName: "sparkle").resizable().scaledToFit().foregroundStyle(Color.orange)
-            }
-        }
+        PulsingImage(
+            image: ClaudeBridge.claudeIcon ?? NSImage(systemSymbolName: "sparkle", accessibilityDescription: "Claude") ?? NSImage(),
+            pulses: isActive
+        )
         .frame(width: size, height: size)
-        .scaleEffect(isActive && pulse ? 0.86 : 1)
-        .opacity(isActive && pulse ? 0.7 : 1)
-        .onAppear {
-            guard isActive else { return }
-            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { pulse = true }
+    }
+}
+
+private struct PulsingImage: NSViewRepresentable {
+    let image: NSImage
+    let pulses: Bool
+
+    func makeNSView(context: Context) -> NSImageView {
+        let view = NSImageView()
+        view.imageScaling = .scaleProportionallyUpOrDown
+        view.wantsLayer = true
+        view.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        view.setContentHuggingPriority(.defaultLow, for: .vertical)
+        view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        view.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
+        return view
+    }
+
+    func updateNSView(_ view: NSImageView, context: Context) {
+        view.image = image
+        let key = "canopy.pulse"
+        if pulses, view.layer?.animation(forKey: key) == nil {
+            let pulse = CABasicAnimation(keyPath: "opacity")
+            pulse.fromValue = 1
+            pulse.toValue = 0.5
+            pulse.duration = 0.9
+            pulse.autoreverses = true
+            pulse.repeatCount = .infinity
+            pulse.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            view.layer?.add(pulse, forKey: key)
+        } else if !pulses {
+            view.layer?.removeAnimation(forKey: key)
         }
     }
+}
+
+/// AppKit's small spinner: animated by the system, cheap to keep running.
+struct SmallSpinner: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSProgressIndicator {
+        let spinner = NSProgressIndicator()
+        spinner.style = .spinning
+        spinner.controlSize = .small
+        spinner.isDisplayedWhenStopped = false
+        spinner.startAnimation(nil)
+        return spinner
+    }
+
+    func updateNSView(_ spinner: NSProgressIndicator, context: Context) {}
 }
 
 private struct CardButton: View {

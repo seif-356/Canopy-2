@@ -262,9 +262,7 @@ struct ClosedClaudeView: View {
         HStack(spacing: 0) {
             ClaudeMark(size: side, isActive: true)
             Spacer(minLength: 0)
-            ProgressView()
-                .controlSize(.small)
-                .tint(Color(red: 0.85, green: 0.47, blue: 0.34))
+            SmallSpinner()
                 .frame(width: side, height: side)
         }
         .padding(.horizontal, NotchMetrics.closedTopRadius + edgeGap)
