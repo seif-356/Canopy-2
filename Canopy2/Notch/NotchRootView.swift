@@ -40,10 +40,14 @@ struct NotchRootView: View {
                 switch presentation {
                 case .idle:
                     EmptyView()
+                case .claudeWorking:
+                    ClosedClaudeView(notchHeight: notchHeight)
+                        .transition(.opacity)
                 case .activity(let withLyrics):
                     ClosedActivityView(
                         player: model.nowPlaying, lyrics: model.lyrics,
-                        notchHeight: notchHeight, showsLyrics: withLyrics
+                        notchHeight: notchHeight, showsLyrics: withLyrics,
+                        claudeWorking: model.claudeWorking
                     )
                     .transition(.opacity)
                 case .hud(let state):
@@ -87,7 +91,7 @@ struct OpenNotchView: View {
                 case .weather:
                     WeatherPanel(weather: model.weather)
                 case .claude:
-                    ClaudePermissionView(bridge: model.claude)
+                    ClaudePermissionView(bridge: model.claude) { model.onNeedsKeyboard?() }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -108,6 +112,11 @@ struct OpenNotchView: View {
             }
             TabButton(symbol: "tray.full", help: "Shelf", isSelected: model.tab == .shelf) {
                 model.tab = .shelf
+            }
+            if model.claudeWorking || !model.claude.cards.isEmpty || model.tab == .claude {
+                TabButton(symbol: "sparkle", help: "Claude", isSelected: model.tab == .claude) {
+                    model.tab = .claude
+                }
             }
             Spacer()
             if model.tab == .shelf {

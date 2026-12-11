@@ -122,17 +122,21 @@ private struct NotificationSettings: View {
         Form {
             Section {
                 Toggle("Show Claude's permission requests in the notch", isOn: $claudeRequests)
-                Toggle("Tell me when Claude is done", isOn: $claudeFinished)
+                Toggle("When Claude finishes, let me reply from the notch", isOn: $claudeFinished)
                     .disabled(!claudeRequests)
             } header: {
                 Text("Claude")
             } footer: {
                 Text("""
-                    When Claude Code asks for permission, the notch opens with Allow, Always allow \
-                    and Deny. Nothing is allowed without a click; if you don't answer, Claude asks \
-                    in its own window as usual. Claude's notifications show as banners. This uses \
-                    the Claude Code hook that Coucou installed; if Coucou itself is running, it \
-                    shows them instead.
+                    Permission requests open the notch with Allow, Always allow and Deny, and \
+                    Claude's questions with their answers to pick. Nothing is allowed or sent \
+                    without a click; if you don't answer, Claude asks in its own window as usual. \
+                    While Claude works, its mark shows in the notch. These use the Claude Code hook \
+                    Coucou installed (if Coucou is running, it shows them instead).
+                    Replying when Claude finishes adds Canopy 2's own hook to Claude Code's \
+                    settings (~/.claude/settings.json, backed up first), for every Claude session \
+                    on this Mac; new sessions pick it up. The reply box only shows when you're in \
+                    another app, and holds that session for up to 80 seconds; Done lets it go.
                     """)
                     .font(.caption)
                     .foregroundStyle(.secondary)

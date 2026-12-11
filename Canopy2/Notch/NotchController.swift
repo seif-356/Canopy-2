@@ -67,9 +67,12 @@ final class NotchController {
     }
 
     func start() {
-        claude.onRequest = { [weak self] in self?.showClaudeRequest() }
+        claude.onCard = { [weak self] in self?.showClaudeRequest() }
         claude.onQueueEmpty = { [weak self] in self?.claudeQueueEmpty() }
-        claude.onEvent = { [weak self] event in self?.showClaudeEvent(event) }
+        model.onNeedsKeyboard = { [weak self] in
+            self?.panel?.allowsKey = true
+            self?.panel?.makeKey()
+        }
         dragChangeCountAtMouseDown = NSPasteboard(name: .drag).changeCount
         layout()
         installEventMonitors()
@@ -168,6 +171,14 @@ final class NotchController {
         if changed(Prefs.lockScreenWidget) { lockScreen.isEnabled = Prefs.bool(Prefs.lockScreenWidget) }
         if changed(Prefs.desktopSkin) { desktopSkin.update(enabled: Prefs.bool(Prefs.desktopSkin)) }
         if changed(Prefs.claudeRequests) { claude.update(enabled: Prefs.bool(Prefs.claudeRequests)) }
+        if changed(Prefs.claudeRequests) || changed(Prefs.claudeFinished) {
+            // The reply box needs Canopy 2's own Stop hook in Claude Code's settings.
+            if Prefs.bool(Prefs.claudeRequests) && Prefs.bool(Prefs.claudeFinished) {
+                ClaudeHookInstaller.install()
+            } else if !isFirst {
+                ClaudeHookInstaller.uninstall()
+            }
+        }
         if changed(Prefs.airDropShelf) { airDropWatcher.setEnabled(Prefs.bool(Prefs.airDropShelf)) }
         if changed(Prefs.weatherEnabled) || changed(Prefs.weatherUnit) || changed(Prefs.weatherCity) {
             // Wait for typing in the city field to settle before looking it up.
@@ -277,24 +288,10 @@ final class NotchController {
 
     private func claudeQueueEmpty() {
         holdOpenUntil = nil
+        panel?.allowsKey = false
         if model.tab == .claude { model.tab = .nowPlaying }
         if let geometry = model.geometry, !keepOpenZone(geometry).contains(NSEvent.mouseLocation) {
             close()
-        }
-    }
-
-    private func showClaudeEvent(_ event: ClaudeEvent) {
-        let claudeApp = "com.anthropic.claudefordesktop"
-        switch event {
-        case .notification(let message, let project):
-            showBanner(Banner(kind: .notification(bundleIdentifier: claudeApp), icon: ClaudeBridge.claudeIcon,
-                              symbol: ClaudeBridge.claudeIcon == nil ? "sparkle" : nil,
-                              title: project.isEmpty ? "Claude" : "Claude · \(project)", subtitle: message))
-        case .finished(let project):
-            guard Prefs.bool(Prefs.claudeFinished) else { return }
-            showBanner(Banner(kind: .notification(bundleIdentifier: claudeApp), icon: ClaudeBridge.claudeIcon,
-                              symbol: ClaudeBridge.claudeIcon == nil ? "checkmark.circle.fill" : nil,
-                              title: "Claude is done", subtitle: project.isEmpty ? "Your turn" : "\(project) · your turn"))
         }
     }
 

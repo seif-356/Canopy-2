@@ -108,7 +108,7 @@ enum Prefs {
             showOnNotchless, mediaSource, showMusicActivity, trackBanner, lyricsEnabled, closedLyrics,
             notificationMirroring, volumeHUD, replaceSystemHUD, widgetEnabled, widgetPreset, lockScreenWidget,
             batteryAlerts, headphoneBanner, weatherEnabled, weatherUnit, weatherCity, desktopSkin, airDropShelf,
-            claudeRequests,
+            claudeRequests, claudeFinished,
         ]
         var result: [String: String] = [:]
         for key in keys {

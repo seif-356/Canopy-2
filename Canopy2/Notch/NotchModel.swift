@@ -76,6 +76,8 @@ enum ClosedPresentation: Equatable {
     case hud(HUDState)
     case status(StatusPill)
     case banner(Banner)
+    /// Claude is working and nothing else is showing.
+    case claudeWorking
 }
 
 /// State the notch views render. The controller owns it and drives it.
@@ -100,6 +102,10 @@ final class NotchModel: ObservableObject {
     let claude: ClaudeBridge
 
     var onBannerTap: ((Banner) -> Void)?
+    /// A card needs typing: make the notch take the keyboard.
+    var onNeedsKeyboard: (() -> Void)?
+    /// A Claude session is working.
+    @Published private(set) var claudeWorking = false
 
     private var isPlaying = false
     private var hasSyncedLyrics = false
@@ -111,6 +117,15 @@ final class NotchModel: ObservableObject {
         self.shelf = shelf
         self.weather = weather
         self.claude = claude
+        claude.$working
+            .map { !$0.isEmpty }
+            .removeDuplicates()
+            .sink { [weak self] working in self?.claudeWorking = working }
+            .store(in: &cancellables)
+        // The Claude page's size follows its cards.
+        claude.$cards
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
 
         nowPlaying.$track
             .map { $0?.isPlaying ?? false }
@@ -150,6 +165,7 @@ final class NotchModel: ObservableObject {
         if let status { return .status(status) }
         if let banner { return .banner(banner) }
         if showsActivity { return .activity(withLyrics: showsClosedLyrics) }
+        if claudeWorking { return .claudeWorking }
         return .idle
     }
 
@@ -161,7 +177,13 @@ final class NotchModel: ObservableObject {
         case .lyrics: return CGSize(width: 380, height: notchHeight + 196)
         case .shelf: return CGSize(width: 380, height: notchHeight + 132)
         case .weather: return CGSize(width: 380, height: notchHeight + 166)
-        case .claude: return CGSize(width: 400, height: notchHeight + 150)
+        case .claude:
+            switch claude.cards.first?.kind {
+            case .permission: return CGSize(width: 400, height: notchHeight + 150)
+            case .questions: return CGSize(width: 400, height: notchHeight + 262)
+            case .finished(let message): return CGSize(width: 420, height: notchHeight + (message.isEmpty ? 100 : 170))
+            case nil: return CGSize(width: 380, height: notchHeight + max(110, 30 + CGFloat(claude.working.count) * 40))
+            }
         }
     }
 
@@ -184,6 +206,8 @@ final class NotchModel: ObservableObject {
             return CGSize(width: base + 260, height: height)
         case .banner:
             return CGSize(width: max(base + 160, 420), height: height + 66)
+        case .claudeWorking:
+            return CGSize(width: base + (height * 1.15) * 2, height: height)
         }
     }
 }

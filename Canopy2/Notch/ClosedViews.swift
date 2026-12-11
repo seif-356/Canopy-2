@@ -6,6 +6,8 @@ struct ClosedActivityView: View {
     @ObservedObject var lyrics: LyricsService
     let notchHeight: CGFloat
     let showsLyrics: Bool
+    /// Claude is working: its mark takes the bars' place, the artwork stays.
+    var claudeWorking = false
 
     /// Width of each wing (must match `NotchModel.closedSize` for `.activity`).
     private var wing: CGFloat { notchHeight * 1.15 }
@@ -18,8 +20,13 @@ struct ClosedActivityView: View {
             HStack(spacing: 0) {
                 ArtworkView(image: player.artwork, size: artworkSide, cornerRadius: 5)
                 Spacer(minLength: 0)
-                EqualizerBars(isPlaying: player.track?.isPlaying ?? false, color: player.palette.primaryColor)
-                    .frame(width: max(notchHeight * 0.45, 10), height: max(notchHeight * 0.36, 8))
+                if claudeWorking {
+                    ClaudeMark(size: max(notchHeight - 14, 12), isActive: true)
+                        .help("Claude is working")
+                } else {
+                    EqualizerBars(isPlaying: player.track?.isPlaying ?? false, color: player.palette.primaryColor)
+                        .frame(width: max(notchHeight * 0.45, 10), height: max(notchHeight * 0.36, 8))
+                }
             }
             .padding(.horizontal, NotchMetrics.closedTopRadius + edgeGap)
             .frame(height: notchHeight)
@@ -239,5 +246,29 @@ struct WeatherBadge: View {
             }
             .help(now.place.isEmpty ? "Weather" : now.place)
         }
+    }
+}
+
+/// Closed notch while Claude works and nothing plays: Claude's mark on the left,
+/// a small spinner on the right.
+struct ClosedClaudeView: View {
+    let notchHeight: CGFloat
+
+    private var wing: CGFloat { notchHeight * 1.15 }
+    private var side: CGFloat { max(min(notchHeight - 12, wing - 10), 12) }
+    private var edgeGap: CGFloat { max((wing - side) / 2, 4) }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ClaudeMark(size: side, isActive: true)
+            Spacer(minLength: 0)
+            ProgressView()
+                .controlSize(.small)
+                .tint(Color(red: 0.85, green: 0.47, blue: 0.34))
+                .frame(width: side, height: side)
+        }
+        .padding(.horizontal, NotchMetrics.closedTopRadius + edgeGap)
+        .frame(height: notchHeight)
+        .help("Claude is working")
     }
 }
