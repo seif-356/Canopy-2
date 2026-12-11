@@ -221,11 +221,9 @@ final class ClaudeBridge: ObservableObject {
 
     private func hostActivated(_ bundle: String?) {
         guard let bundle else { return }
+        // You went to the session's own window: answer there.
         for card in cards where card.hostBundle == bundle {
-            switch card.kind {
-            case .finished, .questions: finish(card.id, reply: nil)
-            case .permission: break
-            }
+            finish(card.id, reply: nil)
         }
     }
 
@@ -276,18 +274,13 @@ final class ClaudeBridge: ObservableObject {
 
     /// Whether to show a card, or let Claude ask in its own window.
     private func wants(_ card: ClaudeCard) -> Bool {
-        switch card.kind {
-        case .permission:
-            return Prefs.bool(Prefs.claudeRequests)
-        case .questions, .finished:
-            guard Prefs.bool(Prefs.claudeRequests) else { return false }
-            if case .finished = card.kind, !Prefs.bool(Prefs.claudeFinished) { return false }
-            // You're already looking at that session: answer there, don't hold it.
-            if let host = card.hostBundle, host == NSWorkspace.shared.frontmostApplication?.bundleIdentifier {
-                return false
-            }
-            return true
+        guard Prefs.bool(Prefs.claudeRequests) else { return false }
+        if case .finished = card.kind, !Prefs.bool(Prefs.claudeFinished) { return false }
+        // You're already looking at that session: answer there, don't hold it.
+        if let host = card.hostBundle, host == NSWorkspace.shared.frontmostApplication?.bundleIdentifier {
+            return false
         }
+        return true
     }
 
     // MARK: - Working indicator
@@ -337,6 +330,8 @@ final class ClaudeBridge: ObservableObject {
         let tool = payload["tool_name"] as? String ?? ""
 
         if ownKind == "stop_reply" {
+            // Scripted runs (claude -p, the SDK) have nobody to reply: never hold them.
+            if ((payload["entrypoint"] as? String) ?? "").hasPrefix("sdk") { return .ignored }
             let message = (payload["last_assistant_message"] as? String) ?? ""
             return .card(ClaudeCard(kind: .finished(message: message), project: project, hostBundle: host))
         }
