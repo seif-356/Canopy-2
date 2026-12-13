@@ -275,7 +275,9 @@ final class TTMLParser: NSObject, XMLParserDelegate {
         switch elementName {
         case "span" where inParagraph:
             guard let span = spans.popLast(), !span.skipped else { return }
-            let trimmed = span.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            // Some files carry inline markers like "{bg}" or "{agent:v1}": not lyrics.
+            let cleaned = span.text.replacingOccurrences(of: #"\{[^}]*\}"#, with: "", options: .regularExpression)
+            let trimmed = cleaned.trimmingCharacters(in: .whitespacesAndNewlines)
             if span.text.first?.isWhitespace == true { atBoundary = true }
             if !trimmed.isEmpty, let begin = span.begin {
                 if atBoundary || pending == nil {
@@ -293,7 +295,8 @@ final class TTMLParser: NSObject, XMLParserDelegate {
         case "p" where inParagraph:
             flush()
             let text = words.isEmpty
-                ? looseText.trimmingCharacters(in: .whitespacesAndNewlines)
+                ? looseText.replacingOccurrences(of: #"\{[^}]*\}"#, with: "", options: .regularExpression)
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
                 : words.map(\.text).joined(separator: " ")
             if !text.isEmpty { lines.append(Line(time: lineBegin, words: words, text: text)) }
             inParagraph = false

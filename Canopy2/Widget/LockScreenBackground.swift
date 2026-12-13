@@ -99,7 +99,11 @@ final class LockScreenBackground {
     }
 
     private static func isRestorable(_ url: URL) -> Bool {
-        url.isFileURL
+        // Newer macOS reports a system picture (DefaultDesktop.heic) for wallpapers
+        // it manages itself (dynamic, aerial, shuffled). "Restoring" that would
+        // replace the user's real wallpaper with the default one, so never swap then.
+        !url.path(percentEncoded: false).hasPrefix("/System/")
+            && url.isFileURL
             && restorableExtensions.contains(url.pathExtension.lowercased())
             && FileManager.default.fileExists(atPath: url.path(percentEncoded: false))
     }

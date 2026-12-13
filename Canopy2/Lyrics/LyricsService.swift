@@ -102,7 +102,25 @@ final class LyricsService: ObservableObject {
         self.status = status
     }
 
+    /// Some lyrics carry inline markers ("{bg}", "{agent:v1}", "<00:12.34>"): not words.
+    nonisolated static func cleaned(_ text: String) -> String {
+        text.replacingOccurrences(of: #"\{[^}]*\}|<\d{1,2}:\d{2}(\.\d+)?>"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"\s{2,}"#, with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespaces)
+    }
+
     private func show(_ result: LRCLib.Result) {
+        var result = result
+        if case .synced(let parsed) = result {
+            result = .synced(parsed.map { line in
+                let words = line.words?.compactMap { word -> TimedWord? in
+                    let text = Self.cleaned(word.text)
+                    return text.isEmpty ? nil : TimedWord(text: text, start: word.start, end: word.end)
+                }
+                return LyricLine(id: line.id, time: line.time, text: Self.cleaned(line.text),
+                                 words: (words?.isEmpty ?? true) ? nil : words)
+            })
+        }
         if case .synced(let parsed) = result {
             hasWordTiming = parsed.contains { $0.words != nil }
         } else {

@@ -72,7 +72,7 @@ enum Prefs {
             widgetPreset: WidgetPreset.lockScreen.rawValue,
             lockScreenWidget: false,
             lockScreenPosition: LockScreenPosition.center.rawValue,
-            lockScreenBackground: true,
+            lockScreenBackground: false,
             lockScreenInfoRow: true,
             batteryAlerts: true,
             headphoneBanner: true,

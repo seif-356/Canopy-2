@@ -260,7 +260,7 @@ private struct WidgetSettings: View {
     @AppStorage(Prefs.widgetPreset) private var widgetPreset = WidgetPreset.lockScreen.rawValue
     @AppStorage(Prefs.lockScreenWidget) private var lockScreenWidget = false
     @AppStorage(Prefs.lockScreenPosition) private var lockScreenPosition = LockScreenPosition.center.rawValue
-    @AppStorage(Prefs.lockScreenBackground) private var lockScreenBackground = true
+    @AppStorage(Prefs.lockScreenBackground) private var lockScreenBackground = false
     @AppStorage(Prefs.lockScreenInfoRow) private var lockScreenInfoRow = true
     @AppStorage(Prefs.desktopSkin) private var desktopSkin = false
     @AppStorage(Prefs.musicTarget) private var musicTarget = MusicTarget.automatic.rawValue
@@ -313,7 +313,7 @@ private struct WidgetSettings: View {
                     }
                 }
                 .disabled(!lockScreenWidget)
-                Toggle("Use the album art as the lock screen background", isOn: $lockScreenBackground)
+                Toggle("Use the album art as the lock screen background (changes your wallpaper while locked)", isOn: $lockScreenBackground)
                     .disabled(!lockScreenWidget)
                 Toggle("Show weather, battery and AirPods under the clock", isOn: $lockScreenInfoRow)
                     .disabled(!lockScreenWidget)

@@ -43,6 +43,10 @@ struct NightModeView: View {
                     Color.black.opacity(0.32)
                 }
 
+                if let color = edgeLightMode.color(palette: player.palette) {
+                    EdgeLight(levels: levels, color: color, strength: look == .light ? 0.75 : 1)
+                }
+
                 VStack(spacing: 0) {
                     NightClock(size: min(116, proxy.size.height * 0.115), silver: look == .light)
                         .padding(.top, max(topInset, 30) + 8)
@@ -52,10 +56,6 @@ struct NightModeView: View {
                         .padding(.bottom, 80)
                         // White words stay readable where they cross the light backdrop.
                         .shadow(color: .black.opacity(look == .light ? 0.45 : 0), radius: 7, y: 2)
-                }
-
-                if let color = edgeLightMode.color(palette: player.palette) {
-                    EdgeLight(levels: levels, color: color)
                 }
 
                 controls
@@ -189,7 +189,7 @@ private struct LightBackdrop: View {
         GeometryReader { proxy in
             ZStack {
                 LinearGradient(
-                    colors: [Color(white: 0.93), Color(white: 0.84), Color(white: 0.9)],
+                    colors: [Color(white: 0.84), Color(white: 0.74), Color(white: 0.8)],
                     startPoint: .top, endPoint: .bottom
                 )
                 if let artwork = player.artwork {
@@ -249,25 +249,26 @@ private struct NightArtwork: View {
 struct EdgeLight: View {
     @ObservedObject var levels: AudioLevels
     let color: Color
+    /// Scales the glow's reach (the light look needs less, or it whites out the screen).
+    var strength: CGFloat = 1
 
     var body: some View {
         let pulse = Double(levels.level)
         ZStack {
             // Wide glow spilling into the screen.
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(color, lineWidth: 90)
-                .blur(radius: 65)
-                .opacity(0.28 + 0.5 * pulse)
+                .strokeBorder(color, lineWidth: 150 * strength)
+                .blur(radius: 80 * strength)
+                .opacity((0.55 + 0.45 * pulse) * Double(strength))
             // Tighter, brighter band.
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(color, lineWidth: 18)
-                .blur(radius: 12)
-                .opacity(0.5 + 0.4 * pulse)
+                .strokeBorder(color, lineWidth: 34 * strength)
+                .blur(radius: 14 * strength)
+                .opacity(0.8 + 0.2 * pulse)
             // The lit rim itself.
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.85), lineWidth: 4)
-                .blur(radius: 1.5)
-                .opacity(0.7 + 0.3 * pulse)
+                .strokeBorder(Color.white, lineWidth: 8)
+                .blur(radius: 2)
         }
         .blendMode(.plusLighter)
         .allowsHitTesting(false)
