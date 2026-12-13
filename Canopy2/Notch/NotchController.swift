@@ -39,6 +39,7 @@ final class NotchController {
     private var statusHideTask: Task<Void, Never>?
     private var weatherConfigureTask: Task<Void, Never>?
     private var bannerHideTask: Task<Void, Never>?
+    private var menuBarYieldTask: Task<Void, Never>?
     private var keyTapRetryTimer: Timer?
     /// Drag pasteboard change count at the last mouse-down. If it changes while the
     /// button is held, the user is dragging content (a file), not a window.
@@ -178,11 +179,14 @@ final class NotchController {
         if changed(Prefs.lockScreenWidget) { lockScreen.isEnabled = Prefs.bool(Prefs.lockScreenWidget) }
         if changed(Prefs.desktopSkin) { desktopSkin.update(enabled: Prefs.bool(Prefs.desktopSkin)) }
         if changed(Prefs.claudeRequests) { claude.update(enabled: Prefs.bool(Prefs.claudeRequests)) }
+        if changed(Prefs.claudeWorkingMark) { model.updateClaudeWorking() }
         if changed(Prefs.claudeRequests) || changed(Prefs.claudeFinished) {
             // The reply box needs Canopy 2's own Stop hook in Claude Code's settings.
             if Prefs.bool(Prefs.claudeRequests) && Prefs.bool(Prefs.claudeFinished) {
                 ClaudeHookInstaller.install()
-            } else if !isFirst {
+            } else {
+                // Also at launch, so turning it off always takes the hook out
+                // (a no-op when it isn't there).
                 ClaudeHookInstaller.uninstall()
             }
         }
@@ -501,10 +505,75 @@ final class NotchController {
         NSEvent.pressedMouseButtons & 0x1 != 0
     }
 
+    /// Hovering here opens the notch: the camera notch itself, never the artwork or
+    /// Claude wings beside it, which sit over menu bar items.
     private func openHotZone(_ geometry: NotchGeometry) -> NSRect {
-        var zone = geometry.rectHangingFromTop(model.closedSize).insetBy(dx: -8, dy: 0)
+        let size = CGSize(
+            width: geometry.notchSize.width + NotchMetrics.closedTopRadius * 2,
+            height: geometry.notchSize.height
+        )
+        var zone = geometry.rectHangingFromTop(size)
         zone.size.height += 4 // include the very top pixel row of the screen
         return zone
+    }
+
+    /// The menu bar strip of the notch's screen, outside the notch itself.
+    private func isInMenuBar(_ point: NSPoint, _ geometry: NotchGeometry) -> Bool {
+        let frame = geometry.screenFrame
+        let strip = NSRect(
+            x: frame.minX, y: frame.maxY - geometry.notchSize.height,
+            width: frame.width, height: geometry.notchSize.height + 4
+        )
+        return strip.contains(point) && !openHotZone(geometry).contains(point)
+    }
+
+    /// Pointer in the menu bar: shrink the closed notch to the camera so nothing
+    /// beside it is hidden. It grows back once you leave the menu bar and no menu
+    /// near the notch is open.
+    private func updateMenuBarYield(at point: NSPoint, _ geometry: NotchGeometry) {
+        if isInMenuBar(point, geometry) {
+            menuBarYieldTask?.cancel()
+            menuBarYieldTask = nil
+            setMenuBarYield(true)
+        } else if model.yieldsToMenuBar, menuBarYieldTask == nil {
+            menuBarYieldTask = Task { [weak self] in
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .milliseconds(800))
+                    guard !Task.isCancelled, let self else { return }
+                    if let geometry = self.model.geometry, self.menuIsOpenNearNotch(geometry) { continue }
+                    self.menuBarYieldTask = nil
+                    self.setMenuBarYield(false)
+                    return
+                }
+            }
+        }
+    }
+
+    private func setMenuBarYield(_ yields: Bool) {
+        guard model.yieldsToMenuBar != yields else { return }
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.9)) { model.yieldsToMenuBar = yields }
+    }
+
+    /// A menu dropped down from a menu bar item close to the notch (menus are
+    /// pop-up-menu-level windows; reading their bounds needs no permission).
+    private func menuIsOpenNearNotch(_ geometry: NotchGeometry) -> Bool {
+        guard let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+            as? [[String: Any]] else { return false }
+        let menuLevel = Int(CGWindowLevelForKey(.popUpMenuWindow))
+        // Global coordinates with the origin at the top-left of the main screen.
+        let mainHeight = NSScreen.screens.first?.frame.height ?? geometry.screenFrame.maxY
+        let screenTop = mainHeight - geometry.screenFrame.maxY
+        let reach: CGFloat = 260
+        let near = CGRect(
+            x: geometry.centerX - reach, y: screenTop,
+            width: reach * 2, height: geometry.notchSize.height + 12
+        )
+        return windows.contains { info in
+            guard (info[kCGWindowLayer as String] as? Int) == menuLevel,
+                  let boundsInfo = info[kCGWindowBounds as String] as? NSDictionary,
+                  let bounds = CGRect(dictionaryRepresentation: boundsInfo as CFDictionary) else { return false }
+            return bounds.intersects(near)
+        }
     }
 
     private func keepOpenZone(_ geometry: NotchGeometry) -> NSRect {
@@ -520,6 +589,7 @@ final class NotchController {
         let point = NSEvent.mouseLocation
 
         if model.isOpen {
+            setMenuBarYield(false)
             if keepOpenZone(geometry).contains(point) {
                 cancelClose()
                 if event.type == .leftMouseDragged && isDraggingContent {
@@ -531,6 +601,7 @@ final class NotchController {
             return
         }
 
+        updateMenuBarYield(at: point, geometry)
         if openHotZone(geometry).contains(point) {
             if event.type == .leftMouseDragged {
                 // Dragging a file onto the notch opens the shelf right away.

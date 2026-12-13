@@ -116,13 +116,16 @@ private struct NotificationSettings: View {
     @ObservedObject var notifications: NotificationMirror
     @AppStorage(Prefs.notificationMirroring) private var mirroring = false
     @AppStorage(Prefs.claudeRequests) private var claudeRequests = true
-    @AppStorage(Prefs.claudeFinished) private var claudeFinished = true
+    @AppStorage(Prefs.claudeFinished) private var claudeFinished = false
+    @AppStorage(Prefs.claudeWorkingMark) private var claudeWorkingMark = false
 
     var body: some View {
         Form {
             Section {
                 Toggle("Show Claude's permission requests in the notch", isOn: $claudeRequests)
                 Toggle("When Claude finishes, let me reply from the notch", isOn: $claudeFinished)
+                    .disabled(!claudeRequests)
+                Toggle("Show a spinner beside the camera while Claude works", isOn: $claudeWorkingMark)
                     .disabled(!claudeRequests)
             } header: {
                 Text("Claude")
@@ -131,7 +134,8 @@ private struct NotificationSettings: View {
                     Permission requests open the notch with Allow, Always allow and Deny, and \
                     Claude's questions with their answers to pick. Nothing is allowed or sent \
                     without a click; if you don't answer, Claude asks in its own window as usual. \
-                    While Claude works, its mark shows in the notch. These use the Claude Code hook \
+                    The spinner is off by default: with several sessions open it rarely stops. \
+                    These use the Claude Code hook \
                     Coucou installed (if Coucou is running, it shows them instead).
                     Replying when Claude finishes adds Canopy 2's own hook to Claude Code's \
                     settings (~/.claude/settings.json, backed up first), for every Claude session \

@@ -104,8 +104,12 @@ final class NotchModel: ObservableObject {
     var onBannerTap: ((Banner) -> Void)?
     /// A card needs typing: make the notch take the keyboard.
     var onNeedsKeyboard: (() -> Void)?
-    /// A Claude session is working.
+    /// A Claude session is working and the "Claude is working" mark is turned on.
     @Published private(set) var claudeWorking = false
+    /// The pointer is in the menu bar: keep the closed notch to the camera's size so
+    /// the app menus and menu bar icons beside it stay visible and clickable.
+    @Published var yieldsToMenuBar = false
+    private var anyClaudeWork = false
 
     private var isPlaying = false
     private var hasSyncedLyrics = false
@@ -120,7 +124,12 @@ final class NotchModel: ObservableObject {
         claude.$working
             .map { !$0.isEmpty }
             .removeDuplicates()
-            .sink { [weak self] working in self?.claudeWorking = working }
+            .sink { [weak self] working in
+                MainActor.assumeIsolated {
+                    self?.anyClaudeWork = working
+                    self?.updateClaudeWorking()
+                }
+            }
             .store(in: &cancellables)
         // The Claude page's size follows its cards.
         claude.$cards
@@ -160,10 +169,18 @@ final class NotchModel: ObservableObject {
         }
     }
 
+    func updateClaudeWorking() {
+        let shown = anyClaudeWork && Prefs.bool(Prefs.claudeWorkingMark)
+        guard shown != claudeWorking else { return }
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { claudeWorking = shown }
+    }
+
     var closedPresentation: ClosedPresentation {
         if let hud { return .hud(hud) }
-        if let status { return .status(status) }
+        if let status, !yieldsToMenuBar { return .status(status) }
         if let banner { return .banner(banner) }
+        // Music and Claude wait while you use the menu bar.
+        if yieldsToMenuBar { return .idle }
         if showsActivity { return .activity(withLyrics: showsClosedLyrics) }
         if claudeWorking { return .claudeWorking }
         return .idle

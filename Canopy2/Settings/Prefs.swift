@@ -42,6 +42,8 @@ enum Prefs {
     // Claude
     static let claudeRequests = "claudeRequests"
     static let claudeFinished = "claudeFinished"
+    /// Claude's mark and spinner beside the camera while a session works.
+    static let claudeWorkingMark = "claudeWorkingMark"
 
     // Night Mode
     static let nightLyricsStyle = "nightLyricsStyle"     // LyricsStyle raw value
@@ -87,7 +89,8 @@ enum Prefs {
             nightLook: NightLook.light.rawValue,
             reactToMusic: true,
             claudeRequests: true,
-            claudeFinished: true,
+            claudeFinished: false,
+            claudeWorkingMark: false,
             airDropShelf: true,
             musicTarget: MusicTarget.automatic.rawValue,
         ])
@@ -110,7 +113,7 @@ enum Prefs {
             showOnNotchless, mediaSource, showMusicActivity, trackBanner, lyricsEnabled, closedLyrics,
             notificationMirroring, volumeHUD, replaceSystemHUD, widgetEnabled, widgetPreset, lockScreenWidget,
             batteryAlerts, headphoneBanner, weatherEnabled, weatherUnit, weatherCity, desktopSkin, airDropShelf,
-            claudeRequests, claudeFinished,
+            claudeRequests, claudeFinished, claudeWorkingMark,
         ]
         var result: [String: String] = [:]
         for key in keys {
