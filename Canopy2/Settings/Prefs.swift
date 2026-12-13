@@ -46,6 +46,7 @@ enum Prefs {
     // Night Mode
     static let nightLyricsStyle = "nightLyricsStyle"     // LyricsStyle raw value
     static let nightEdgeLight = "nightEdgeLight"         // EdgeLightMode raw value
+    static let nightLook = "nightLook"                   // NightLook raw value
     static let reactToMusic = "reactToMusic"
 
     // Desktop skin
@@ -82,7 +83,8 @@ enum Prefs {
             lockScreenLyricsStyle: LyricsStyle.lines.rawValue,
             desktopLyricsStyle: LyricsStyle.constellation.rawValue,
             nightLyricsStyle: LyricsStyle.words.rawValue,
-            nightEdgeLight: EdgeLightMode.artwork.rawValue,
+            nightEdgeLight: EdgeLightMode.white.rawValue,
+            nightLook: NightLook.light.rawValue,
             reactToMusic: true,
             claudeRequests: true,
             claudeFinished: true,
@@ -258,4 +260,15 @@ enum EdgeLightMode: String, CaseIterable, Identifiable {
         case .off: nil
         }
     }
+}
+
+/// Night Mode's backdrop.
+enum NightLook: String, CaseIterable, Identifiable {
+    /// A bright, glowing screen with the artwork as a soft column down the middle.
+    case light
+    /// The artwork, blurred and dimmed, filling the screen.
+    case dark
+
+    var id: String { rawValue }
+    var title: String { self == .light ? "Light" : "Dark" }
 }

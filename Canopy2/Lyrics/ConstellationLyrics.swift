@@ -109,21 +109,46 @@ struct ConstellationCanvas: View {
 
     var body: some View {
         Canvas { context, size in
-            let band = CGRect(x: size.width * 0.1, y: size.height * 0.18, width: size.width * 0.8, height: size.height * 0.6)
             guard let current else {
                 drawNote(in: &context, at: CGPoint(x: size.width / 2, y: size.height / 2))
                 return
             }
-            // The previous line fades out over the first moment of the new one.
-            if current > 0 {
-                let fade = 1 - min(max((time - lines[current].time) / 0.9, 0), 1)
-                if fade > 0 {
-                    drawLine(current - 1, in: &context, band: band.offsetBy(dx: 0, dy: -band.height * 0.25 * (1 - fade)),
-                             opacity: fade * 0.5, isCurrent: false, canvas: size)
+            // A web that grows: the last few lines stay up, fainter the older they
+            // are, each joined to the next, with the current line drawn on top.
+            let history = [0.5, 0.3, 0.16]
+            var previousLast: CGPoint?
+            for back in stride(from: history.count, through: 0, by: -1) {
+                let index = current - back
+                guard index >= 0 else { continue }
+                let band = band(for: index, in: size)
+                let opacity = back == 0 ? 1 : history[back - 1]
+                let points = starPoints(index, band: band)
+                if let previousLast, let first = points.first {
+                    var link = Path()
+                    link.move(to: previousLast)
+                    link.addLine(to: first)
+                    context.stroke(link, with: .color(.white.opacity(0.28 * opacity)), lineWidth: 0.7)
                 }
+                drawLine(index, in: &context, band: band, opacity: opacity, isCurrent: back == 0, canvas: size)
+                previousLast = points.last ?? previousLast
             }
-            drawLine(current, in: &context, band: band, opacity: 1, isCurrent: true, canvas: size)
         }
+    }
+
+    /// Where line `index` sits: the same place every time, spread around the middle.
+    private func band(for index: Int, in size: CGSize) -> CGRect {
+        var random = SeededRandom(seed: lines[index].id &* 131 &+ 17)
+        let base = CGRect(x: size.width * 0.15, y: size.height * 0.22, width: size.width * 0.7, height: size.height * 0.5)
+        return base.offsetBy(
+            dx: CGFloat(random.next(in: -0.12...0.12)) * size.width,
+            dy: CGFloat(random.next(in: -0.14...0.14)) * size.height
+        )
+    }
+
+    private func starPoints(_ index: Int, band: CGRect) -> [CGPoint] {
+        let words = WordTiming.words(in: lines, at: index)
+        guard !words.isEmpty else { return [] }
+        return ConstellationShape(count: words.count, seed: lines[index].id &* 7919 &+ words.count, in: band).points
     }
 
     private func drawNote(in context: inout GraphicsContext, at point: CGPoint) {

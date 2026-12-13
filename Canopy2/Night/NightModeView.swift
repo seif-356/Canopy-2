@@ -13,14 +13,16 @@ struct NightModeView: View {
     var isShowing = true
 
     @AppStorage(Prefs.nightLyricsStyle) private var style = LyricsStyle.words.rawValue
-    @AppStorage(Prefs.nightEdgeLight) private var edgeLight = EdgeLightMode.artwork.rawValue
+    @AppStorage(Prefs.nightEdgeLight) private var edgeLight = EdgeLightMode.white.rawValue
+    @AppStorage(Prefs.nightLook) private var lookValue = NightLook.light.rawValue
     @State private var showsControls = true
     @State private var hideTask: Task<Void, Never>?
     @State private var toast: String?
     @State private var toastTask: Task<Void, Never>?
 
     private var lyricsStyle: LyricsStyle { LyricsStyle(rawValue: style) ?? .words }
-    private var edgeLightMode: EdgeLightMode { EdgeLightMode(rawValue: edgeLight) ?? .artwork }
+    private var edgeLightMode: EdgeLightMode { EdgeLightMode(rawValue: edgeLight) ?? .white }
+    private var look: NightLook { NightLook(rawValue: lookValue) ?? .light }
     private var hasSyncedLyrics: Bool { lyrics.status == .synced && player.track != nil }
 
     var body: some View {
@@ -34,16 +36,22 @@ struct NightModeView: View {
     private var content: some View {
         GeometryReader { proxy in
             ZStack {
-                DesktopBackground(player: player)
-                Color.black.opacity(0.32)
+                if look == .light {
+                    LightBackdrop(player: player)
+                } else {
+                    DesktopBackground(player: player)
+                    Color.black.opacity(0.32)
+                }
 
                 VStack(spacing: 0) {
-                    NightClock(size: min(116, proxy.size.height * 0.115))
+                    NightClock(size: min(116, proxy.size.height * 0.115), silver: look == .light)
                         .padding(.top, max(topInset, 30) + 8)
                     lyricsContent(in: proxy.size)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .padding(.horizontal, 70)
                         .padding(.bottom, 80)
+                        // White words stay readable where they cross the light backdrop.
+                        .shadow(color: .black.opacity(look == .light ? 0.45 : 0), radius: 7, y: 2)
                 }
 
                 if let color = edgeLightMode.color(palette: player.palette) {
@@ -144,19 +152,74 @@ struct NightModeView: View {
 /// Date and time in a serif face.
 struct NightClock: View {
     var size: CGFloat
+    /// Brushed-silver figures, for the light backdrop.
+    var silver = false
+
+    private var fill: LinearGradient {
+        silver
+            ? LinearGradient(colors: [Color(white: 0.98), Color(white: 0.78), Color(white: 0.6)], startPoint: .top, endPoint: .bottom)
+            : LinearGradient(colors: [Color.white.opacity(0.92)], startPoint: .top, endPoint: .bottom)
+    }
 
     var body: some View {
         TimelineView(.everyMinute) { context in
             VStack(spacing: 0) {
+                // On the light backdrop the date is dark grey, like print; on the dark one, white.
                 Text(context.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
                     .font(.system(size: max(13, size * 0.17), weight: .semibold, design: .serif))
-                    .foregroundStyle(Color.white.opacity(0.75))
+                    .foregroundStyle(silver ? Color(white: 0.32) : Color.white.opacity(0.75))
+                    .shadow(color: silver ? .white.opacity(0.7) : .black.opacity(0.3), radius: silver ? 1 : 18, y: silver ? 0.5 : 6)
                 Text(DesktopClock.timeFormatter.string(from: context.date))
                     .font(.system(size: size, weight: .regular, design: .serif))
                     .monospacedDigit()
-                    .foregroundStyle(Color.white.opacity(0.9))
+                    .foregroundStyle(fill)
+                    .shadow(color: .black.opacity(silver ? 0.55 : 0.3), radius: silver ? 3 : 18, y: silver ? 1.5 : 6)
+                    .shadow(color: .black.opacity(silver ? 0.25 : 0), radius: 14, y: 4)
             }
-            .shadow(color: .black.opacity(0.3), radius: 18, y: 6)
+        }
+    }
+}
+
+/// The light look: a soft, bright screen (it lights the room) with the artwork as
+/// a column down the middle, fading out at its sides.
+private struct LightBackdrop: View {
+    @ObservedObject var player: NowPlayingService
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack {
+                LinearGradient(
+                    colors: [Color(white: 0.93), Color(white: 0.84), Color(white: 0.9)],
+                    startPoint: .top, endPoint: .bottom
+                )
+                if let artwork = player.artwork {
+                    Image(nsImage: artwork)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                        .frame(width: proxy.size.height * 0.75, height: proxy.size.height)
+                        .clipped()
+                        .blur(radius: 10)
+                        .mask(
+                            LinearGradient(
+                                stops: [
+                                    .init(color: .clear, location: 0),
+                                    .init(color: .black, location: 0.28),
+                                    .init(color: .black, location: 0.72),
+                                    .init(color: .clear, location: 1),
+                                ],
+                                startPoint: .leading, endPoint: .trailing
+                            )
+                        )
+                        .transition(.opacity)
+                        .id(ObjectIdentifier(artwork))
+                } else {
+                    Color.black.opacity(0.55)
+                        .frame(width: proxy.size.height * 0.75)
+                        .blur(radius: 60)
+                }
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height)
+            .animation(.easeInOut(duration: 1.2), value: player.artwork.map(ObjectIdentifier.init))
         }
     }
 }
@@ -169,8 +232,11 @@ private struct NightArtwork: View {
 
     var body: some View {
         VStack(spacing: 18) {
-            ArtworkView(image: player.artwork, size: side, cornerRadius: side * 0.08)
-                .shadow(color: .black.opacity(0.4), radius: 26, y: 12)
+            // The artwork in a white mat, like a framed print.
+            ArtworkView(image: player.artwork, size: side * 0.8, cornerRadius: 2)
+                .padding(side * 0.1)
+                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color(white: 0.95)))
+                .shadow(color: .black.opacity(0.45), radius: 26, y: 12)
             LockScreenControls(player: player, lyrics: lyrics)
                 .frame(width: 290)
                 .shadow(color: .black.opacity(0.3), radius: 16, y: 6)

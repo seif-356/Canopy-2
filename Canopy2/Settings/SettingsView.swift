@@ -344,7 +344,8 @@ private struct WidgetSettings: View {
 private struct NightSettings: View {
     @ObservedObject var levels: AudioLevels
     @AppStorage(Prefs.nightLyricsStyle) private var style = LyricsStyle.words.rawValue
-    @AppStorage(Prefs.nightEdgeLight) private var edgeLight = EdgeLightMode.artwork.rawValue
+    @AppStorage(Prefs.nightEdgeLight) private var edgeLight = EdgeLightMode.white.rawValue
+    @AppStorage(Prefs.nightLook) private var nightLook = NightLook.light.rawValue
     @AppStorage(Prefs.reactToMusic) private var reactToMusic = true
 
     var body: some View {
@@ -354,6 +355,11 @@ private struct NightSettings: View {
                 Picker("Lyrics", selection: $style) {
                     ForEach(LyricsStyle.allCases) { style in
                         Text(style.title).tag(style.rawValue)
+                    }
+                }
+                Picker("Look", selection: $nightLook) {
+                    ForEach(NightLook.allCases) { look in
+                        Text(look.title).tag(look.rawValue)
                     }
                 }
                 Picker("Edge light", selection: $edgeLight) {
